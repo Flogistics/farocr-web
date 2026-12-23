@@ -25,7 +25,10 @@
     var label = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
     var url = f.action.replace('formsubmit.co/', 'formsubmit.co/ajax/');
-    fetch(url, { method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(f) })
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 8000);
+    fetch(url, { method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(f), signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ clearTimeout(timer); return r; })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return r.ok && String(j.success) !== 'false'; }); })
       .then(function(ok){
         if (!ok) throw new Error('fail');
