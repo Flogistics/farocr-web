@@ -19,19 +19,17 @@
   // send the contact form instantly without leaving the page
   document.addEventListener('submit', function(e){
     var f = e.target;
-    if (!f.action || f.action.indexOf('formsubmit.co/') < 0 || !window.fetch) return;
+    if (!f.action || f.action.indexOf('formspree.io/') < 0 || !window.fetch) return;
     e.preventDefault();
     var btn = f.querySelector('button[type="submit"]');
     var label = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
-    var url = f.action.replace('formsubmit.co/', 'formsubmit.co/ajax/');
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 8000);
-    fetch(url, { method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(f), signal: ctrl ? ctrl.signal : undefined })
-      .then(function(r){ clearTimeout(timer); return r; })
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return r.ok && String(j.success) !== 'false'; }); })
-      .then(function(ok){
-        if (!ok) throw new Error('fail');
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 10000);
+    fetch(f.action, { method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(f), signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){
+        clearTimeout(timer);
+        if (!r.ok) throw new Error('fail');
         var msg = document.createElement('div');
         msg.setAttribute('role', 'status');
         msg.style.cssText = 'grid-column:1/-1;padding:28px;border-radius:12px;background:#FFFFFF;border:2px solid #F0A848;font-size:17px;line-height:1.6;color:#231F20';
@@ -39,8 +37,15 @@
         f.innerHTML = ''; f.appendChild(msg);
       })
       .catch(function(){
+        clearTimeout(timer);
         if (btn) { btn.disabled = false; btn.textContent = label; }
-        f.submit();
+        var err = f.querySelector('.form-error');
+        if (!err) {
+          err = document.createElement('p'); err.className = 'form-error'; err.setAttribute('role', 'alert');
+          err.style.cssText = 'grid-column:1/-1;margin:0;color:#9B1C1C;font-size:15px';
+          f.appendChild(err);
+        }
+        err.textContent = 'No pudimos enviar su mensaje. Inténtelo de nuevo o escríbanos a logistica@farocr.com.';
       });
   });
   // re-align after images load when opened with #seccion
