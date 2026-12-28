@@ -169,7 +169,7 @@ function pinta(){
  $('nav').querySelectorAll('button').forEach(b=>b.dataset.tab===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  $('nota').hidden=!Object.values(D).some(a=>a.some(x=>x.example));
  const cl=[...D.clients].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name]);
- ops('fPol',uPol(D.rates),'Todos',S.f.fPol);ops('fPod',uniq('pod'),'Todos',S.f.fPod);ops('fEq',uniq('equip'),'Todos',S.f.fEq);ops('fCli',cl,'Solo costo',S.f.fCli);
+ ops('fPol',uPol(D.rates),'Todos',S.f.fPol);ops('fPod',uniq('pod'),'Todos',S.f.fPod);ops('fEq',uniq('equip'),'Todos',S.f.fEq);ops('fCli',cl,'Sin cliente',S.f.fCli);
  if($('fQ').value!==S.f.fQ)$('fQ').value=S.f.fQ;if(!ORD[S.f.fOrd])S.f.fOrd='precio';$('fOrd').value=S.f.fOrd;const dl=(i,a)=>{$(i).innerHTML=[...new Set(a.filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join('')};dl('lNav',D.rates.map(r=>r.carrier));dl('lPto',D.rates.map(r=>r.pod));
  pTar();pCot(cl);pListas()}
 
