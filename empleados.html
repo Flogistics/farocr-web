@@ -68,7 +68,7 @@ tr.old td{opacity:.65}td.act{white-space:nowrap;text-align:right;padding-block:4
 #cRes{background:#231f20;color:#fff;border-radius:8px;padding:22px}#cRes .tot{font:700 clamp(34px,5vw,48px)/1.05 Montserrat,sans-serif;color:var(--amb);margin-block:4px 14px}
 #cRes div.l{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #57514f}#cRes div.l.s{border:0;padding:1px 0 3px 14px;font-size:14px;color:#d8d3ce}#cRes .mut{color:#d8d3ce}#cDoc{background:#fff;color:#231f20;border:1px solid var(--line);border-radius:8px;padding:clamp(14px,3vw,34px);max-width:860px;overflow-x:auto}#cTrM[aria-invalid=true]{border:2px solid var(--bad)}#cEx label{min-height:36px;font-weight:400;font-size:15px}
 .car{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px}.car b{grid-column:1/-1;font-weight:600}
-tr.sel td{background:var(--soft)}
+tr.sel td{background:var(--soft)}#tDoc{background:#fff;color:#231f20;border:1px solid var(--line);border-radius:8px;padding:clamp(14px,2vw,26px);overflow-x:auto}#tDoc:empty{display:none}#tFal:not(:empty){border:2px solid var(--bad);border-radius:8px;padding:16px;display:grid;gap:12px}
 @media(max-width:760px){.cot{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section id="cotizar" hidden><h2>Cotizar</h2>
@@ -82,6 +82,13 @@ tr.sel td{background:var(--soft)}
   <div><h3>Extras</h3><p class="mut" style="margin-block:6px">Salen en Excluye con su precio. Marca uno solo si el cliente ya lo pidió, y pasa a cobrarse.</p><div id="cEx"></div></div></div></div>
  <div class="pila" id="cDocB"><div class="row sp"><h3>Cotización para el cliente</h3><button class="pri" id="cCopy">Copiar cotización</button></div><div id="cDoc"></div></div>
 </section>
+<section id="tarifarios" hidden><h2>Tarifarios</h2><p class="mut">Arma la tabla de tarifas de cada cliente, con su margen dentro del flete marítimo, y mándasela por correo.</p>
+ <div class="fil"><label>Cliente<select id="tCli"></select></label><label>Origen<select id="tPol"></select></label><label>Destino<select id="tPod"></select></label><label>Contenedor<select id="tEq"></select></label><label>Naviera<select id="tNav"></select></label></div>
+ <label class="ck"><input type="checkbox" id="tEsp">Incluir promociones y tarifas cotizadas para otro cliente o embarque</label>
+ <div id="tFal"></div><p id="tInfo" class="mut" role="status" style="max-width:none"></p>
+ <div id="tEnv" class="pila"><div class="dos"><label>Correo del cliente<input id="tMail" type="text" inputmode="email" placeholder="Escribe el correo"></label><label>Con copia a<input id="tCC" type="text" inputmode="email"></label></div><label>Mensaje<textarea id="tMsg" rows="2"></textarea></label>
+ <div class="row"><button class="pri" id="tSend">Enviar por correo</button><button id="tCopy">Copiar tarifario</button><button class="lnk" id="tNext">Siguiente cliente</button></div><p class="mut">Se abre un correo nuevo en Outlook con el destinatario, la copia y el asunto. El tarifario queda copiado: haz clic en el cuerpo del correo, pega con Ctrl+V, revisa y envía.</p></div>
+ <div id="tDoc"></div></section>
 <section id="clientes" hidden><div class="row sp"><h2>Clientes</h2><div class="row"><button id="abreLista">Pegar lista</button><button class="pri" data-nuevo="clients">Agregar cliente</button></div></div>
  <p class="mut">El margen y los cargos de cada cliente se aplican solos al cotizar. Un cliente nuevo sin margen lleva $300 por contenedor.</p><div id="clLista"></div></section>
 <section id="proveedores" hidden><div class="row sp"><h2>Proveedores</h2><button class="pri" data-nuevo="suppliers">Agregar proveedor</button></div>
@@ -115,9 +122,9 @@ function iniciarPortal(){
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0},usd=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const D={rates:[],clients:[],suppliers:[],charges:[]},by=(k,id)=>D[k].find(x=>x.id===id);
-const TABS=[['tarifas','Tarifas'],['cotizar','Cotizar'],['clientes','Clientes'],['proveedores','Proveedores'],['cargos','Cargos']];
+const TABS=[['tarifas','Tarifas'],['cotizar','Cotizar'],['tarifarios','Tarifarios'],['clientes','Clientes'],['proveedores','Proveedores'],['cargos','Cargos']];
 const EQ=['20DC','40DC','40HC','20RF','40RF','20OT','40OT','20FR','40FR','LCL'],MOD={incluido:'Incluido en el flete',aparte:'Línea aparte',fuera:'Fuera de la cotización'},MODL={aparte:'Sumado en cargos locales',sola:'Línea aparte',incluido:'Incluido en el flete',fuera:'Fuera de la cotización'},BAS={cont:'por contenedor',emb:'por embarque'};
-let S={tab:'tarifas',f:{fPol:'',fPod:'',fEq:'',fQ:'',fCli:'',fOrd:'precio'},c:{cCli:'',cPol:'',cPod:'',cEq:'',cRate:'',cQty:'1',cMar:'',cIvaF:'no',cTr:null,cTrM:'',cLoM:'',ov:{},ex:{},cRef:'',cInc:'FOB',cTT:'',cDias:'',cOrd:'precio'},g:{gNav:'',gPto:''},ed:null,imp:null,lis:null},db=null,sample=null;
+let S={tab:'tarifas',f:{fPol:'',fPod:'',fEq:'',fQ:'',fCli:'',fOrd:'precio'},c:{cCli:'',cPol:'',cPod:'',cEq:'',cRate:'',cQty:'1',cMar:'',cIvaF:'no',cTr:null,cTrM:'',cLoM:'',ov:{},ex:{},cRef:'',cInc:'FOB',cTT:'',cDias:'',cOrd:'precio'},t:{tCli:'',tPol:'',tPod:'Caldera',tEq:'',tNav:'',tEsp:false,tMail:null,tCC:'logistica@farocr.com',tMsg:null,m:{}},g:{gNav:'',gPto:''},ed:null,imp:null,lis:null},db=null,sample=null;
 const pad=n=>String(n).padStart(2,'0'),hoy=()=>{const d=new Date;return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const fch=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.slice(8)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
 const dias=s=>Math.round((Date.parse(s)-Date.parse(hoy()))/864e5),vencida=r=>!!r.validTo&&r.validTo<hoy();
@@ -135,7 +142,7 @@ const esVac=x=>norm(x.name)==='retiro de vacio',EXL=(r,tr)=>{const L=GEN('extra'
 /* Transporte por defecto: San José (GAM en Evergreen). null = sin elegir, '' = sin transporte */
 const RUT=r=>GEN('transporte').filter(x=>navOk(x,r)&&eqOk(x,r)&&ptoOk(x,r)).sort((a,b)=>a.name.localeCompare(b.name)),trDef=r=>{const T=RUT(r);return(T.find(x=>norm(x.name)==='san jose')||T.find(x=>norm(x.name)==='gam'))?.id||''},esCR=r=>/^(caldera|moin|limon)/.test(norm(r.pod)),pendLo=r=>!GEN('local').some(c=>c.carrier&&navOk(c,r)&&eqOk(c,r)&&ptoOk(c,r)),fal=(r,tr,lo)=>[...(pendLo(r)&&!(num(lo)>0)?['cargos locales']:[]),...(tr?[]:['transporte terrestre'])],falH=L=>L.length?`<small class="bad">Sin ${L.join(' ni ')}</small>`:'';
 /* Flete interno escrito a mano, para navieras sin ruta guardada */
-const TRX=tr=>tr==='man'?(cr=>[{id:'man',kind:'transporte',name:cr?'San José':'destino final',amount:num(S.c.cTrM),basis:'cont',iva:cr?'si':'no',mode:'aparte',...(cr?{}:{vacio:''})}])(esCR(by('rates',S.c.cRate)||{})):GEN('transporte').filter(c=>c.id===tr);
+let MAN=null;const TRX=tr=>tr==='man'?(cr=>[{id:'man',kind:'transporte',name:cr?'San José':'destino final',amount:num(MAN?MAN.a:S.c.cTrM),basis:'cont',iva:cr?'si':'no',mode:'aparte',...(cr?{}:{vacio:''})}])(esCR(MAN?.r||by('rates',S.c.cRate)||{})):GEN('transporte').filter(c=>c.id===tr);
 /* Con transporte se cobra el retiro de vacío: el de la ruta o, si no tiene, el de Extras */
 const VAC=(r,tr)=>{const t=TRX(tr)[0];if(!t)return[];const x=EXL(r).find(esVac),a=t.vacio??x?.amount;return a==null||a===''?[]:[{id:'vacio',kind:'vacio',name:'Retiro de vacío',amount:a,basis:'cont',iva:t.iva,mode:t.mode,validTo:t.validTo,carrier:t.carrier}]};
 const aplica=(r,tr,ex,lo)=>[...(num(lo)>0&&pendLo(r)?[{id:'manL',kind:'local',carrier:r.carrier||'Naviera por confirmar',name:'Cargos locales',amount:num(lo),basis:'cont',iva:esCR(r)?'si':'no',mode:'aparte'}]:[]),...GEN('local').filter(c=>navOk(c,r)&&eqOk(c,r)&&ptoOk(c,r)),...TRX(tr),...VAC(r,tr),...GEN('general'),...(ex?EXL(r,tr).filter(c=>ex[c.id]&&!sinM(c)):[])];
@@ -171,7 +178,7 @@ function pinta(){
  const cl=[...D.clients].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name]);
  ops('fPol',uPol(D.rates),'Todos',S.f.fPol);ops('fPod',uniq('pod'),'Todos',S.f.fPod);ops('fEq',uniq('equip'),'Todos',S.f.fEq);ops('fCli',cl,'Sin cliente',S.f.fCli);
  if($('fQ').value!==S.f.fQ)$('fQ').value=S.f.fQ;if(!ORD[S.f.fOrd])S.f.fOrd='precio';$('fOrd').value=S.f.fOrd;const dl=(i,a)=>{$(i).innerHTML=[...new Set(a.filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join('')};dl('lNav',D.rates.map(r=>r.carrier));dl('lPto',D.rates.map(r=>r.pod));
- pTar();pCot(cl);pListas()}
+ pTar();pCot(cl);pTfa(cl);pListas()}
 
 function pTar(){
  const f=S.f,cli=by('clients',f.fCli),q=norm(f.fQ),best={},cnt={},ks=r=>(f.fPol?[f.fPol]:pols(r)).map(p=>[p,r.pod,r.equip].map(norm).join('|')),key=r=>[r.pod,r.equip].map(norm).join('|'),VT=new Map(D.rates.map(r=>[r.id,calc(r,cli,1,'',{tr:trDef(r)}).total])),vta=r=>VT.get(r.id),FT=new Map(D.rates.map(r=>[r.id,fal(r,trDef(r),'')])),flt=r=>FT.get(r.id).length;
@@ -239,6 +246,39 @@ function pCot(cl){
  doc.h=`<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#231f20">${EJE?'<p><b>EJEMPLO, NO ENVIAR</b></p>':''}<p style="margin:0;font-size:13px"><b style="font-size:17px">FARO LOGISTICS</b><br>San José, Costa Rica | +506 7050-1597 | logistica@farocr.com | www.farocr.com</p><hr style="border:0;border-top:3px solid #f0a848;margin:10px 0"><p style="font-size:22px;margin:0 0 10px"><b>COTIZACIÓN</b></p><table style="border-collapse:collapse;width:auto;font-size:14px">${dat.map(([a,b])=>`<tr><td style="border:0;padding:2px 18px 2px 0"><b>${esc(a)}</b></td><td style="border:0;padding:2px 0">${esc(b)}</td></tr>`).join('')}</table><br><table style="border-collapse:collapse;width:100%;font-size:14px"><tr>${['Descripción del cargo','Precio unitario (USD)','Cantidad','Total (USD)','IVA'].map((h,i)=>`<th style="${i?nn:td+'text-align:left;'}background:#231f20;color:#ffffff">${h}</th>`).join('')}</tr>${R.map(([n,t,i])=>`<tr><td style="${td}">${esc(n)}</td><td style="${nn}">${t==null?(n.startsWith('Transporte')?sinT:'A confirmar'):pu(t)}</td><td style="${nn}">${qty} x ${esc(r.equip)}</td><td style="${nn}">${t==null?(n.startsWith('Transporte')?sinT:'A confirmar'):us2(t)}</td><td style="${nn}">${i}</td></tr>`).join('')}${tt.map(([n,t],i)=>`<tr><td colspan="3" style="border:0;padding:4px 8px;text-align:right">${i===2?`<b>${n}</b>`:n}</td><td style="border:0;padding:4px 8px;text-align:right;white-space:nowrap">${i===2?`<b>${us2(t)}</b>`:us2(t)}</td><td style="border:0"></td></tr>`).join('')}</table>${blq.map(([n,L])=>`<p style="margin:14px 0 0;max-width:none"><b>${n}:</b><br>${L.map(esc).join('<br>')}</p>`).join('')}</div>`;
  if(sF){doc={h:'',t:''};$('cDoc').innerHTML=`<p><b>Falta el flete terrestre.</b> Escribe arriba lo que cotizó ${esc(r.carrier||'la naviera')} y aquí sale la cotización.</p>`;return}
  $('cDoc').innerHTML=doc.h}
+
+/* Tarifarios: tabla para el cliente con el margen dentro del flete. Usa el mismo cálculo que Cotizar */
+const esEsp=r=>/confirmar para otros|solo para el primer contenedor/i.test(r.notes||''),kT=r=>[r.carrier||'',r.pod].join('|');let tdoc={h:'',t:'',n:0},firmaT='';
+const tVal=(r,cli)=>{const m=S.t.m[kT(r)]||{},d=trDef(r),lo=pendLo(r)?m.lo:'',fa=[...(pendLo(r)&&!(num(m.lo)>0)?['lo']:[]),...(!d&&!(num(m.tr)>0)?['tr']:[])];MAN={a:m.tr,r};
+ try{const k=calc(r,cli,1,'',{tr:d||(num(m.tr)>0?'man':''),lo}),L=k.ap.filter(x=>kind(x.ch)==='local'&&!x.sola),T=k.ap.filter(x=>/transporte|vacio/.test(kind(x.ch))),O=k.ap.filter(x=>!L.includes(x)&&!T.includes(x)),z=a=>cent(a.reduce((q,x)=>q+x.t,0));
+ return{r,fa,flete:k.venta,lo:L.length?z(L):null,tr:T.length?z(T):null,hasta:T.find(x=>kind(x.ch)==='transporte')?.ch.name||'',ot:Object.fromEntries(O.map(x=>[x.n,x.t])),iva:k.iva,total:k.total,ex:EXL(r,'x').filter(x=>!esVac(x))}}finally{MAN=null}};
+function pTfa(cl){
+ const t=S.t,V=D.rates.filter(r=>!vencida(r)),cli=by('clients',t.tCli),u=(k,L)=>[...new Set(L.map(r=>r[k]).filter(Boolean))].sort().map(x=>[x,x]);
+ ops('tCli',cl,'Elige un cliente',t.tCli);ops('tPol',uPol(V),'Todos',t.tPol);ops('tPod',u('pod',V),'Todos',t.tPod);ops('tEq',u('equip',V),'Todos',t.tEq);ops('tNav',u('carrier',V),'Todas',t.tNav);$('tEsp').checked=t.tEsp;
+ const msg=t.tMsg??'Le compartimos nuestro tarifario vigente de flete marítimo. Quedamos atentos para reservar espacio o cotizar otra ruta.',mail=t.tMail??cli?.email??'';
+ for(const[i,v]of[['tMail',mail],['tCC',t.tCC],['tMsg',msg]])if($(i).value!==v)$(i).value=v;
+ $('tEnv').hidden=!cli;tdoc={h:'',t:'',n:0};if(!cli){$('tFal').innerHTML='';firmaT='';$('tInfo').textContent='Elige un cliente para ver su tarifario.';$('tDoc').innerHTML='';return}
+ const F=V.filter(r=>(!t.tPol||pols(r).includes(t.tPol))&&(!t.tPod||r.pod===t.tPod)&&(!t.tEq||r.equip===t.tEq)&&(!t.tNav||r.carrier===t.tNav)),A=F.filter(r=>t.tEsp||!esEsp(r)),X=A.map(r=>tVal(r,cli)),ok=X.filter(x=>!x.fa.length);
+ /* montos que faltan, por naviera y puerto */
+ const G=new Map;for(const r of A){const g=G.get(kT(r))||{r,lo:false,tr:false};g.lo=g.lo||pendLo(r);g.tr=g.tr||!trDef(r);G.set(kT(r),g)}
+ const P=[...G].filter(([,g])=>g.lo||g.tr).sort((a,b)=>a[0].localeCompare(b[0])),fm=JSON.stringify(P.map(([k,g])=>[k,g.lo,g.tr]));
+ if(fm!==firmaT){firmaT=fm;$('tFal').innerHTML=P.length?`<div><b>Montos que faltan (obligatorios)</b><p class="mut">Escribe lo que cotizó la naviera, por contenedor, en USD y sin IVA. Sin ese monto, sus tarifas no salen en el tarifario.</p></div><div class="g2">`+P.flatMap(([k,g])=>[['lo','Cargos locales'],['tr','Flete terrestre']].filter(([q])=>g[q]).map(([q,n])=>`<label>${esc(g.r.carrier||'Naviera por confirmar')}, ${esc(g.r.pod)}: ${n.toLowerCase()}<input type="number" min="0" step="0.01" inputmode="decimal" data-m="${q}" data-k="${esc(k)}" value="${esc(t.m[k]?.[q])}"></label>`)).join('')+'</div>':''}
+ /* por puerto, quita la tarifa si otra de la misma naviera cuesta igual o menos y cubre las mismas fechas */
+ const ini=x=>x.r.validFrom>hoy()?x.r.validFrom:hoy(),fin=x=>x.r.validTo||'9',C=new Map;ok.forEach((x,i)=>{x.i=i;x.p=[];for(const p of pols(x.r))if(!t.tPol||p===t.tPol){const k=[p,x.r.pod,x.r.equip,x.r.carrier].map(norm).join('|');(C.get(k)||C.set(k,[]).get(k)).push([x,p])}});
+ for(const L of C.values())for(const[x,p]of L)if(!L.some(([y])=>y!==x&&y.total<=x.total&&ini(y)<=ini(x)&&fin(y)>=fin(x)&&(y.total<x.total||ini(y)<ini(x)||fin(y)>fin(x)||y.i<x.i)))x.p.push(p);
+ const val=x=>x.r.validTo?(x.r.validFrom>hoy()?`${fch(x.r.validFrom)} al `:'Hasta ')+fch(x.r.validTo):'A confirmar',J=new Map;for(const x of ok)if(x.p.length){const k=JSON.stringify([x.r.pod,x.r.equip,x.r.carrier,x.flete,x.lo,x.tr,x.ot,x.total,val(x),diasL(x.r),tran(x.r)]),y=J.get(k);if(y)y.p=[...new Set([...y.p,...x.p])];else J.set(k,x)}
+ const R=[...J.values()].sort((a,b)=>a.r.pod.localeCompare(b.r.pod)||a.r.equip.localeCompare(b.r.equip)||a.total-b.total),nF=X.length-ok.length,nE=F.length-A.length;
+ $('tInfo').innerHTML=`<b>${R.length} ${R.length===1?'fila':'filas'} para ${esc(cli.name)}.</b> Margen de ${usd(mgn(cli))} ${BAS[cli.marginBasis||'cont']}, dentro del flete marítimo; el cliente no lo ve.${nF?` <span class="bad">${nF} ${nF===1?'tarifa no sale':'tarifas no salen'} por montos que faltan.</span>`:''}${nE?` ${nE} ${nE===1?'queda':'quedan'} fuera por ser de promoción o cotizadas para otro cliente.`:''}`;
+ $('tSend').disabled=$('tCopy').disabled=!R.length;if(!R.length){$('tDoc').innerHTML='<p>No hay tarifas completas con esos filtros.</p>';return}
+ const OT=[...new Set(R.flatMap(x=>Object.keys(x.ot)))],hay=(f)=>R.some(f),d2=v=>v==null?'No incluido':us2(v);
+ const cols=[['Origen',x=>x.p.join(', ')],['Destino',x=>x.r.pod+(x.hasta?`, entrega en ${x.hasta}`:'')],['Contenedor',x=>x.r.equip],['Naviera',x=>x.r.carrier||'Por confirmar'],['Flete marítimo',x=>us2(x.flete),1],['Cargos locales',x=>d2(x.lo),1],['Transporte terrestre',x=>d2(x.tr),1],...OT.map(n=>[n,x=>x.ot[n]==null?'-':us2(x.ot[n]),1]),['IVA',x=>us2(x.iva),1],['Total',x=>us2(x.total),1,1],...(hay(x=>diasL(x.r))?[['Días libres',x=>diasL(x.r)||'A confirmar']]:[]),...(hay(x=>tran(x.r))?[['Tránsito',x=>tran(x.r)?tran(x.r)+' días':'A confirmar']]:[]),['Validez',val]];
+ const EN=[...new Set(R.flatMap(x=>x.ex.map(e=>e.name)))],exc=EN.map(n=>{const L=[...new Set(R.map(x=>x.ex.find(e=>e.name===n)).map(e=>e?lineaX(e):''))];return L.length===1?L[0]:n+': según la naviera'});
+ const obs=(GEN('texto')[0]?.text||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.replace('{dias} días naturales libres','los días naturales libres que indica la tabla').replaceAll('{dias}','los días que indica la tabla')),EJE=[cli,...R.map(x=>x.r)].some(x=>x.example);
+ const sal=cli.contact?`Buen día, ${cli.contact}:`:'Buen día:',blq=[['Condiciones',['Precios en USD por 1 contenedor. El total incluye el IVA de cargos locales y transporte.','Cada tarifa vale para las fechas de su columna Validez.']],['Excluye',['Lista enunciativa, no limitativa:',...exc,'** Cargos en destino sujetos a 13% IVA **']],['Observaciones',obs]].filter(b=>b[1].length);
+ const td='padding:6px 8px;border:1px solid #b9b2ac;vertical-align:top;';
+ tdoc.n=R.length;tdoc.t=[...(EJE?['EJEMPLO, NO ENVIAR','']:[]),sal,'',msg,'',`TARIFARIO - FARO LOGISTICS, ${fch(hoy())}`,'',...R.map(x=>cols.map(([n,f])=>`${n}: ${f(x)}`).join(' | ')),...blq.flatMap(([n,L])=>['',n+':',...L])].join('\n');
+ tdoc.h=`<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#231f20">${EJE?'<p><b>EJEMPLO, NO ENVIAR</b></p>':''}<p style="margin:0 0 10px">${esc(sal)}</p><p style="margin:0 0 16px">${esc(msg).replace(/\n/g,'<br>')}</p><p style="margin:0;font-size:13px"><b style="font-size:17px">FARO LOGISTICS</b><br>San José, Costa Rica | +506 7050-1597 | logistica@farocr.com | www.farocr.com</p><hr style="border:0;border-top:3px solid #f0a848;margin:10px 0"><p style="font-size:20px;margin:0 0 2px"><b>TARIFARIO MARÍTIMO</b></p><p style="margin:0 0 12px">${esc(cli.name)}, ${fch(hoy())}</p><table style="border-collapse:collapse;width:100%;font-size:13px"><tr>${cols.map(([n,,q])=>`<th style="${td}text-align:${q?'right':'left'};white-space:normal;background:#231f20;color:#ffffff">${esc(n)}</th>`).join('')}</tr>${R.map(x=>`<tr>${cols.map(([,f,q,b])=>`<td style="${td}${q?'text-align:right;white-space:nowrap;':''}">${b?`<b>${esc(f(x))}</b>`:esc(f(x))}</td>`).join('')}</tr>`).join('')}</table>${blq.map(([n,L])=>`<p style="margin:14px 0 0;max-width:none"><b>${n}:</b><br>${L.map(esc).join('<br>')}</p>`).join('')}</div>`;
+ $('tDoc').innerHTML=tdoc.h}
 
 function pListas(){
  const az=k=>[...D[k]].sort((a,b)=>a.name.localeCompare(b.name));
@@ -327,7 +367,16 @@ $('cotizar').addEventListener('input',e=>{const t=e.target,c=S.c,d=t.dataset;
  if(t.id==='cCli'){c.ov={};c.cMar='';c._f=1}
  if(/^c(Pol|Pod|Eq)$/.test(t.id)){if(!c.cRate){if(t.id==='cPol')c.cPod=c.cEq='';if(t.id==='cPod')c.cEq=''}const r=by('rates',c.cRate);if(r&&((c.cPol&&!pols(r).includes(c.cPol))||(c.cPod&&r.pod!==c.cPod)||(c.cEq&&r.equip!==c.cEq))){c.cRate='';c.cTr=null;c.ov={}}else if(r&&t.id!=='cPol')abierto=true}
  pCot(clOrd())});
-$('cCopy').onclick=async()=>{try{try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([doc.h],{type:'text/html'}),'text/plain':new Blob([doc.t],{type:'text/plain'})})])}catch{await navigator.clipboard.writeText(doc.t)}aviso('Cotización copiada')}catch{getSelection().selectAllChildren($('cDoc'));aviso('La cotización quedó seleccionada. Cópiala con Ctrl+C.')}};
+const copiaH=async x=>{try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([x.h],{type:'text/html'}),'text/plain':new Blob([x.t],{type:'text/plain'})})])}catch{await navigator.clipboard.writeText(x.t)}};
+$('tarifarios').addEventListener('input',e=>{const x=e.target,t=S.t,d=x.dataset;if(d.m)t.m={...t.m,[d.k]:{...t.m[d.k],[d.m]:x.value}};else t[x.id]=x.type==='checkbox'?x.checked:x.value;if(x.id==='tCli')t.tMail=null;pTfa(clOrd())});
+const copiaT=async()=>{try{await copiaH(tdoc);return true}catch{getSelection().selectAllChildren($('tDoc'));return false}};
+$('tCopy').onclick=async()=>aviso(await copiaT()?'Tarifario copiado':'El tarifario quedó seleccionado. Cópialo con Ctrl+C.');
+$('tNext').onclick=()=>{const L=clOrd(),i=L.findIndex(x=>x[0]===S.t.tCli);S.t.tCli=L[(i+1)%L.length]?.[0]||'';S.t.tMail=null;pTfa(clOrd());$('tarifarios').scrollIntoView()};
+$('tSend').onclick=async()=>{const sep=v=>v.split(/[;,\s]+/).filter(Boolean),a=sep($('tMail').value),cc=sep($('tCC').value),mal=[...a,...cc].filter(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+ if(!a.length||mal.length){aviso(a.length?'Revisa este correo: '+mal[0]:'Escribe el correo del cliente.');$('tMail').focus();return}
+ const c=await copiaT(),q=o=>Object.entries(o).filter(x=>x[1]).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'),w=window.open('https://outlook.office.com/mail/deeplink/compose?'+q({to:a.join(';'),cc:cc.join(';'),subject:`Tarifario marítimo Faro Logistics, ${fch(hoy())}`}),'_blank');
+ aviso(!w?'El navegador bloqueó la ventana. Permite ventanas emergentes para farocr.com.':c?'Tarifario copiado. Pégalo en el correo con Ctrl+V.':'Vuelve aquí y copia el tarifario con Ctrl+C.')};
+$('cCopy').onclick=async()=>{try{await copiaH(doc);aviso('Cotización copiada')}catch{getSelection().selectAllChildren($('cDoc'));aviso('La cotización quedó seleccionada. Cópiala con Ctrl+C.')}};
 $('borraEj').onclick=async()=>{const b=$('borraEj');if(b.textContent==='Borrar ejemplos'){b.textContent='Confirmar borrado';return}b.disabled=true;try{for(const k in D)for(const x of D[k].filter(x=>x.example))await db.doc(k+'/'+x.id).delete();aviso('Ejemplos borrados')}catch(x){aviso(err(x))}b.disabled=false;b.textContent='Borrar ejemplos'};
 $('dEd').addEventListener('cancel',()=>S.ed=null);
 
@@ -335,7 +384,7 @@ $('dEd').addEventListener('cancel',()=>S.ed=null);
 let dia=hoy();setInterval(()=>{if(hoy()!==dia){dia=hoy();pinta()}},60000);
 
 /* Arranque */
-const arranca=async d=>{if(d?.tab)S={...S,...d,f:{...S.f,...d.f},c:{...S.c,...d.c}};else if(location.hash)S.tab=TABS.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'tarifas';
+const arranca=async d=>{if(d?.tab)S={...S,...d,f:{...S.f,...d.f},c:{...S.c,...d.c},t:{...S.t,...d.t}};else if(location.hash)S.tab=TABS.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'tarifas';
  window.claude?.hot?.snapshot?.(()=>({...S,abre:$('dImp').open?'imp':$('dLis').open?'lis':''}));
  pinta();const e=$('estado'),rel=setTimeout(()=>e.textContent='Los datos tardan en responder. Puede que lo que ves no esté al día.',10000);
  db=await window.claude?.use?.('db')||null;window.claude?.use?.('sample').then(s=>sample=s);
