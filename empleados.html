@@ -51,7 +51,7 @@ main{padding-block:26px 80px}section{display:grid;gap:18px}
 .fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;background:var(--soft);padding:16px;border-radius:8px}
 table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);border-bottom:2px solid var(--ink);padding:8px 10px;white-space:nowrap}
 td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td b{font-weight:600}
-td small{display:block;color:var(--mut);font-size:13px}.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--amb);color:#231f20}.bad{color:var(--bad)}
+td.n small{white-space:normal}#tLista td:nth-child(4){min-width:130px}#tLista td:nth-child(5){min-width:128px}td small{display:block;color:var(--mut);font-size:13px}.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--amb);color:#231f20}.bad{color:var(--bad)}
 tr.old td{opacity:.65}td.act{white-space:nowrap;text-align:right;padding-block:4px}td .venta{font:700 18px Montserrat,sans-serif}
 .vacio{padding:36px 20px;background:var(--soft);border-radius:8px;display:grid;gap:8px;justify-items:start}
 @media(max-width:900px){table.stack{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8.5em;text-align:left!important}.stack td::before{content:attr(data-l);white-space:normal;line-height:1.3;padding-right:8px;font-weight:400;float:left;width:8em;margin-left:-8.5em;color:var(--mut);font-size:14px}.stack td:empty{display:none}}
@@ -59,8 +59,8 @@ tr.old td{opacity:.65}td.act{white-space:nowrap;text-align:right;padding-block:4
 <section id="tarifas" hidden>
  <div class="row sp"><h2>Tarifas vigentes</h2><div class="row"><button data-nuevo="rates">Agregar tarifa</button><button class="pri" id="abreImp">Leer correo</button></div></div>
  <div class="fil">
-  <label>Origen<select id="fPol"></select></label><label>Destino<select id="fPod"></select></label><label>Contenedor<select id="fEq"></select></label>
-  <label>Ordenar por<select id="fOrd"><option value="precio">Precio de venta</option><option value="validez">Más validez</option><option value="libres">Más días libres</option><option value="transito">Menos tiempo de tránsito</option><option value="nueva">Más reciente</option></select></label><label>Validez mínima<input id="fHas" type="date"></label><label>Buscar<input id="fQ" placeholder="Naviera, proveedor, nota"></label><label>Ver precio para<select id="fCli"></select></label></div>
+  <label>Cliente<select id="fCli"></select></label><label>Origen<select id="fPol"></select></label><label>Destino<select id="fPod"></select></label><label>Contenedor<select id="fEq"></select></label>
+  <label>Ordenar por<select id="fOrd"><option value="precio">Precio de venta</option><option value="validez">Más validez</option><option value="libres">Más días libres</option><option value="transito">Menos tiempo de tránsito</option><option value="nueva">Más reciente</option></select></label><label>Validez mínima<input id="fHas" type="date"></label><label>Buscar<input id="fQ" placeholder="Naviera, proveedor, nota"></label></div>
  <p id="tNota" class="mut"></p><div id="tLista"></div>
 </section>
 <style>
@@ -180,7 +180,7 @@ function pinta(){
  $('nav').querySelectorAll('button').forEach(b=>b.dataset.tab===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  $('nota').hidden=!Object.values(D).some(a=>a.some(x=>x.example));
  const cl=[...D.clients].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name]);
- ops('fPol',uPol(D.rates),'Todos',S.f.fPol);ops('fPod',uniq('pod'),'Todos',S.f.fPod);ops('fEq',uniq('equip'),'Todos',S.f.fEq);ops('fCli',cl,'Sin cliente',S.f.fCli);
+ ops('fPol',uPol(D.rates),'Todos',S.f.fPol);ops('fPod',uniq('pod'),'Todos',S.f.fPod);ops('fEq',uniq('equip'),'Todos',S.f.fEq);ops('fCli',cl,'Elige un cliente',S.f.fCli);
  if($('fQ').value!==S.f.fQ)$('fQ').value=S.f.fQ;if($('fHas').value!==S.f.fHas)$('fHas').value=S.f.fHas;$('fHas').min=hoy();if(!ORD[S.f.fOrd])S.f.fOrd='precio';$('fOrd').value=S.f.fOrd;const dl=(i,a)=>{$(i).innerHTML=[...new Set(a.filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join('')};dl('lNav',D.rates.map(r=>r.carrier));dl('lPto',D.rates.map(r=>r.pod));
  pTar();pCot(cl);pTfa(cl);pListas()}
 
@@ -188,9 +188,9 @@ function pTar(){
  const f=S.f,cli=by('clients',f.fCli),q=norm(f.fQ),best={},cnt={},ks=r=>(f.fPol?[f.fPol]:pols(r)).map(p=>[p,r.pod,r.equip].map(norm).join('|')),key=r=>[r.pod,r.equip].map(norm).join('|'),VT=new Map(D.rates.map(r=>[r.id,calc(r,cli,1,'',{tr:trDef(r)}).total])),vta=r=>VT.get(r.id),FT=new Map(D.rates.map(r=>[r.id,fal(r,trDef(r),'')])),flt=r=>FT.get(r.id).length,cubre=r=>!f.fHas||(r.validTo||'')>=f.fHas;
  for(const r of D.rates)if(!vencida(r)&&cubre(r)&&!flt(r)&&(!f.fPol||pols(r).includes(f.fPol)))for(const k of ks(r)){cnt[k]=(cnt[k]||0)+1;best[k]=Math.min(best[k]??1/0,vta(r))}
  const nV=D.rates.filter(r=>!vencida(r)).length,L=ordena(D.rates.filter(r=>!vencida(r)&&cubre(r)&&(!f.fPol||pols(r).includes(f.fPol))&&(!f.fPod||r.pod===f.fPod)&&(!f.fEq||r.equip===f.fEq)&&(!q||norm([r.carrier,by('suppliers',r.supplierId)?.name,r.notes,r.pol,r.pod].join(' ')).includes(q))),f.fOrd,vta,flt);
- $('tNota').textContent=cli?`Venta para ${cli.name} por 1 contenedor: precio + proveedor + margen de ${usd(mgn(cli))} ${BAS[cli.marginBasis||'cont']} + cargos + transporte a San José e IVA. ${L.length} de ${nV} tarifas vigentes.`:`${L.length} de ${nV} tarifas vigentes. `+'La venta incluye proveedor, cargos, transporte a San José e IVA, sin margen. Elige un cliente en "Ver precio para" y se suma su margen.';
- const cab=[['Origen'],['Destino'],['Contenedor'],[cli?'Venta':'Venta sin margen','n'],['Validez'],['Naviera'],['Notas'],['Proveedor'],['','act']];
- $('tLista').innerHTML=!D.rates.length?vacio('Todavía no hay tarifas','Usa "Leer correo" para pegar un correo de tarifas, o agrega una a mano.'):!L.length?vacio('Ninguna tarifa coincide','Cambia los filtros. Las tarifas vencidas no se muestran.'):tabla(cab,L.slice(0,400).map(r=>{
+ $('tNota').textContent=cli?`Venta para ${cli.name} por 1 contenedor: precio + proveedor + margen de ${usd(mgn(cli))} ${BAS[cli.marginBasis||'cont']} + cargos + transporte a San José e IVA. ${L.length} de ${nV} tarifas vigentes.`:'';
+ const cab=[['Origen'],['Destino'],['Contenedor'],['Venta','n'],['Validez'],['Naviera'],['Notas'],['Proveedor'],['','act']];
+ $('tLista').innerHTML=!D.rates.length?vacio('Todavía no hay tarifas','Usa "Leer correo" para pegar un correo de tarifas, o agrega una a mano.'):!cli?vacio('Elige un cliente','Al elegirlo salen las tarifas con su precio de venta.'):!L.length?vacio('Ninguna tarifa coincide','Cambia los filtros. Las tarifas vencidas no se muestran.'):tabla(cab,L.slice(0,400).map(r=>{
   const d=r.validTo?dias(r.validTo):null,s=by('suppliers',r.supplierId),v=vencida(r),barata=f.fPol&&!flt(r)&&ks(r).some(k=>cnt[k]>1&&vta(r)===best[k]);
   return{old:v,c:[`${polH(r)}${ej(r)}`,`<b>${esc(r.pod)}</b>`,esc(r.equip),`<span class="venta">${usd(vta(r))}</span>${barata?'<small><span class="tag">Más barata</span></small>':''}${falH(FT.get(r.id))}`,
    r.validTo?`${fch(r.validTo)}<small class="${v||d<=3?'bad':''}">${v?'Vencida':d===0?'Vence hoy':d===1?'Vence mañana':'Quedan '+d+' días'}</small>${desde(r)}`:'<span class="bad">Sin fecha</span>',`${esc(r.carrier)}${tran(r)?`<small>Tránsito: ${esc(tran(r))} días</small>`:''}`,esc(r.notes),s?`${esc(s.name)}<small${s.pend?' class="bad"':''}>+ ${usd(num(s.fee))} por contenedor${s.feeBL?` y ${usd(num(s.feeBL))} por BL`:''}${s.pend?', por confirmar':''}</small>`:'<span class="bad">Sin proveedor</span>',
